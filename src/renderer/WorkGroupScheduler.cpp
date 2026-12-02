@@ -172,6 +172,12 @@ void WorkGroupScheduler::GenerationJob::generateSortedBatchForBlendStates() {
     u32 approxWorkGroupCount = std::min<u32>(spriteCount, maxWorkGroupCount);
     u32 approxSpritesPerWorkGroup = spriteCount / approxWorkGroupCount;
 
+    // Every work group runs CULLING_WORK_GROUP_SIZE invocations in parallel,
+    // so give each one at least that many sprites and keep it a multiple of it
+    // to avoid idle invocations.
+    approxSpritesPerWorkGroup = std::max<u32>(approxSpritesPerWorkGroup, CULLING_WORK_GROUP_SIZE);
+    approxSpritesPerWorkGroup = (approxSpritesPerWorkGroup + CULLING_WORK_GROUP_SIZE - 1) / CULLING_WORK_GROUP_SIZE * CULLING_WORK_GROUP_SIZE;
+
     workGroups.clear();
     workGroups.reserve(approxWorkGroupCount + 100);
 

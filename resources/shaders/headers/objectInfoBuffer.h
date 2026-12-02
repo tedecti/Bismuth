@@ -33,6 +33,6 @@ struct ObjectInfo {
     This is the buffer that contains all the info of
     every object required in shader processing
 */
-STORAGE_BUFFER(OBJECT_INFO_BUFFER_BINDING) ObjectInfoBuffer {
+READONLY_STORAGE_BUFFER(OBJECT_INFO_BUFFER_BINDING) ObjectInfoBuffer {
     ObjectInfo u_objects[CPP_ONLY(0)];
 };

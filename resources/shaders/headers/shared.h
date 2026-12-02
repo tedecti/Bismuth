@@ -46,6 +46,8 @@ struct alignas(4) RGBA { u8 r, g, b, a; };
 
 #define UNIFORM_BUFFER(_BINDING) struct
 #define STORAGE_BUFFER(_BINDING) struct
+#define READONLY_STORAGE_BUFFER(_BINDING) struct
+#define SAO_BUFFER_READONLY SAO_BUFFER
 
 #else // GLSL
 
@@ -110,6 +112,21 @@ mat2 scaleMatrix(vec2 scale) {
 #define SAO_BUFFER(Vars_, Name_) \
     Vars_(Name_, _SAO_VARS_AS_BUFFERS)
 
+/*
+    'readonly restrict' lets the driver route loads through the
+    read-only (texture/L1) cache path. This matters a lot on Pascal
+    (GTX 10xx), where plain SSBO loads are only cached in L2.
+*/
+#define READONLY_STORAGE_BUFFER(BindingId_) layout (std430, binding = BindingId_) readonly restrict buffer
+
+#define _SAO_VARS_AS_READONLY_BUFFERS(BufferName_, Binding_, Type_, Name_) \
+    layout (std430, binding = Binding_) readonly restrict buffer Buffer_##BufferName_##_##Name_ { \
+        Type_ BufferName_##_##Name_[]; \
+    };
+
+#define SAO_BUFFER_READONLY(Vars_, Name_) \
+    Vars_(Name_, _SAO_VARS_AS_READONLY_BUFFERS)
+
 #endif // GLSL
 
 #include "hsv.h"
@@ -129,6 +146,9 @@ mat2 scaleMatrix(vec2 scale) {
 #define VERTEX_BUFFER_BINDING        8
 #define CULLED_TRI_INDEX_BUFFER      9
 
+// Invocations per work group of the object culling compute shader
+#define CULLING_WORK_GROUP_SIZE 64
+
 #define PRE_CULLED_SPRITE(B, M) \
     M(B, 10, vec2, startPosition) \
     M(B, 11, uint, groupCombinationIndex)
@@ -141,7 +161,7 @@ mat2 scaleMatrix(vec2 scale) {
 #define PULSE_ENTRY_BUFFER_BINDING 15
 
 SAO_BUFFER(RAW_SPRITE, RawSprite)
-SAO_BUFFER(PRE_CULLED_SPRITE, PreCulledSprite)
+SAO_BUFFER_READONLY(PRE_CULLED_SPRITE, PreCulledSprite)
 
 struct ObjectVertex {
     vec2 positionOffset;
@@ -186,4 +206,6 @@ struct DrawCommand {
 #undef HSV
 #undef UNIFORM_BUFFER
 #undef STORAGE_BUFFER
+#undef READONLY_STORAGE_BUFFER
+#undef SAO_BUFFER_READONLY
 #endif

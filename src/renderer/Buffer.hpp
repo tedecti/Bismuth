@@ -89,7 +89,7 @@ public:
         Buffer to be written to and read from by the GPU exclusively
     */
     static UPtr<Buffer> createGPUExclusive(const char* name, usize size) {
-        return create(name, size, GL_DYNAMIC_DRAW); // GL_DYNAMIC_DRAW for now
+        return create(name, size, GL_DYNAMIC_COPY); // written by the GPU, keep it in VRAM
     }
 
 private:

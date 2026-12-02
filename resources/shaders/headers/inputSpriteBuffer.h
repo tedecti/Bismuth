@@ -19,6 +19,6 @@ struct InputSprite {
     uint indexCount;
 };
 
-STORAGE_BUFFER(INPUT_SPRITE_BUFFER_BINDING) InputSpriteBuffer {
+READONLY_STORAGE_BUFFER(INPUT_SPRITE_BUFFER_BINDING) InputSpriteBuffer {
     InputSprite u_inputSprites[CPP_ONLY(0)];
 };
