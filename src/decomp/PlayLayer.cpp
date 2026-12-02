@@ -46,6 +46,8 @@ void decomp_PlayLayer::optimized_updateVisibility(float dt) {
     if (m_endPortal)
         m_endPortal->activateObject();
 
+    Renderer::get()->updateParticleObjects();
+
     if (shouldDebugDraw()) {
         for (int index = 0; index < m_activeObjectsCount; index++) {
             GameObject* object = m_activeObjects[index];
