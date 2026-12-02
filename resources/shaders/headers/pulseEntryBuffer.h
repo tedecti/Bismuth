@@ -34,7 +34,10 @@ vec4 applyPulseEntries(vec4 colorIn, uint pulseIndex, bool isBaseColor) {
         if ((flags & PULSE_FLAG_IS_DETAIL_ONLY) != 0 && isBaseColor)
             continue;
 
-        color = applyPulseEntry(color, u_pulseEntries[pulseIndex]);
+        // Copy to a local first: NVIDIA rejects passing a readonly-buffer
+        // member directly to a function parameter (error C1317).
+        PulseGroupEntry entry = u_pulseEntries[pulseIndex];
+        color = applyPulseEntry(color, entry);
     }
 
     return vec4(color, colorIn.a);
