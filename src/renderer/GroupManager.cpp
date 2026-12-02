@@ -164,6 +164,13 @@ GroupCombinationIndex GroupManager::getGroupCombinationIndexForObject(GameObject
     return it->second;
 }
 
+std::optional<GroupCombinationIndex> GroupManager::tryGetGroupCombinationIndexForObject(GameObject* object) {
+    auto it = groupCombinationIndicies.find(GroupCombination(object));
+    if (it == groupCombinationIndicies.end())
+        return std::nullopt;
+    return it->second;
+}
+
 GroupCombinationIndex GroupManager::getTransformCombinationIndexForObject(GameObject* object) {
     auto comb = GroupCombination(object);
     comb.removeGroupIdsNotInSet(transformGroupIds);
@@ -250,6 +257,38 @@ void GroupManager::moveGroup(GroupID groupId, float deltaX, float deltaY) {
     const auto& combIndicies = groupCombinationIndiciesPerGroupId[groupId];
     for (auto combIndex : combIndicies)
         groupStates[combIndex].offset += glm::vec2(deltaX, deltaY);
+}
+
+void GroupManager::moveGroupCombination(GroupCombinationIndex combIndex, float deltaX, float deltaY) {
+    if (combIndex >= groupCombinationCount)
+        return;
+
+    groupStates[combIndex].offset += glm::vec2(deltaX, deltaY);
+}
+
+const std::vector<std::pair<GroupCombinationIndex, GameObject*>>& GroupManager::getGroupCombinationSamples(
+    GroupID groupId,
+    CCArray* groupObjects
+) {
+    auto it = groupCombinationSamples.find(groupId);
+    if (it != groupCombinationSamples.end())
+        return it->second;
+
+    auto& samples = groupCombinationSamples[groupId];
+    if (!groupObjects)
+        return samples;
+
+    std::set<GroupCombinationIndex> seen;
+    for (auto object : CCArrayExt<GameObject*>(groupObjects)) {
+        if (!object)
+            continue;
+
+        auto combIndex = tryGetGroupCombinationIndexForObject(object);
+        if (combIndex && seen.insert(*combIndex).second)
+            samples.push_back({ *combIndex, object });
+    }
+
+    return samples;
 }
 
 void GroupManager::rotateGroup(

@@ -98,6 +98,8 @@ public:
     */
     GroupCombinationIndex getGroupCombinationIndexForObject(GameObject* object);
 
+    std::optional<GroupCombinationIndex> tryGetGroupCombinationIndexForObject(GameObject* object);
+
     /*
         Objects that are affected by the same transforming
         triggers (move, rotate, scale, follow, ...) always
@@ -145,6 +147,19 @@ public:
     //// TRIGGER ACTIONS ////
 
     void moveGroup(GroupID groupId, float deltaX, float deltaY);
+
+    void moveGroupCombination(GroupCombinationIndex combIndex, float deltaX, float deltaY);
+
+    /*
+        Follow player Y triggers move every object of their target group
+        on its own (see GJBaseGameLayer::processPlayerFollowActions). This
+        returns one object per group combination in that group so that the
+        movement can be measured per group combination.
+    */
+    const std::vector<std::pair<GroupCombinationIndex, GameObject*>>& getGroupCombinationSamples(
+        GroupID groupId,
+        cocos2d::CCArray* groupObjects
+    );
 
     void rotateGroup(
         GroupID groupId,
@@ -234,6 +249,8 @@ private:
         inconsistencies.
     */
     std::vector<std::set<GameObject*>> vanillaRotateGroups;
+
+    std::unordered_map<GroupID, std::vector<std::pair<GroupCombinationIndex, GameObject*>>> groupCombinationSamples;
 
     std::mutex mutex;
 };
