@@ -362,7 +362,25 @@ class $modify(RendererGJBaseGameLayer, GJBaseGameLayer) {
         else
             siphon_processFollowActions();
     }
+    void processPlayerFollowActions(float dt) {
+        GJBaseGameLayer::processPlayerFollowActions(dt);
 
+        auto renderer = Renderer::get();
+        if (renderer == nullptr) {
+            return;
+        }
+
+        for (auto node : m_effectManager->m_unkVector6f0) {
+            if (node->m_unk0d0)
+                continue;
+
+            int targetGroupId = node->getTag();
+            float moveY = static_cast<float>(node->m_unk040);
+            if (moveY != 0.0f) {
+                renderer->getGroupManager().moveGroup(targetGroupId, 0.0f, moveY);
+            }
+        }
+    }
     void toggleGroup(int id, bool activate) {
         GJBaseGameLayer::toggleGroup(id, activate);
         auto renderer = Renderer::get();

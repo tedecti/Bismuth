@@ -13,6 +13,7 @@ static std::optional<GroupID> getTargetGroupIdOfTransformingTrigger(GameObject* 
     switch (object->m_objectID) {
     case MOVE_TRIGGER_ID:
     case ROTATE_TRIGGER_ID:
+    case FOLLOW_PLAYER_Y_TRIGGER_ID:
     case FOLLOW_TRIGGER_ID:
         return ((EffectGameObject*)object)->m_targetGroupID;
     }
