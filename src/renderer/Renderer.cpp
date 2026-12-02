@@ -224,6 +224,28 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
             if (object != layer->m_endPortal)
                 object->deactivateObject(true);
         }
+
+        /*
+            Objects only own a particle system while they are visible
+            (GameObject::setVisible claims/unclaims it), and the optimized
+            visibility update never activates objects. So the particles of
+            these objects are managed in updateParticleObjects.
+        */
+        for (auto object : CCArrayExt<GameObject*>(levelObjects)) {
+            if (
+                !object->m_hasParticles ||
+                object == layer->m_endPortal ||
+                object == layer->m_anticheatSpike
+            )
+                continue;
+
+            particleObjects.push_back({
+                .object = object,
+                .groupCombinationIndex = groupManager.getGroupCombinationIndexForObject(object)
+            });
+        }
+
+        log::info("{} object(s) with particles", particleObjects.size());
     }
 
     generateBatchNodes();
@@ -517,6 +539,50 @@ void Renderer::fetchBlendingStates() {
     colorChannelsIsBlending[COLOR_CHANNEL_P1]  = true;
     colorChannelsIsBlending[COLOR_CHANNEL_P2]  = true;
     colorChannelsIsBlending[COLOR_CHANNEL_LBG] = true;
+}
+
+void Renderer::updateParticleObjects() {
+    auto groupStates = groupManager.getGroupStates();
+
+    for (const auto& [object, combIndex] : particleObjects) {
+        // Same position as the culling compute shader calculates
+        const auto& state = groupStates[combIndex];
+        glm::vec2 position =
+            (const glm::mat2&)state.positionalTransform * ccPointToGLM(object->m_startPosition) +
+            (const glm::vec2&)state.offset;
+
+        // Same range of sections that vanilla activates objects in
+        int sectionX = (int)floorf(position.x * layer->m_sectionXFactor);
+        int sectionY = (int)floorf(position.y * layer->m_sectionYFactor);
+
+        bool isInView =
+            sectionX >= layer->m_leftSectionIndex   && sectionX <= layer->m_rightSectionIndex &&
+            sectionY >= layer->m_bottomSectionIndex && sectionY <= layer->m_topSectionIndex;
+
+        // Toggled off or fully transparent groups don't show their particles
+        if (!isInView || state.opacity <= 0.0f) {
+            if (object->m_particle)
+                object->unclaimParticle();
+            continue;
+        }
+
+        /*
+            Same as what GameObject::setVisible(true) does (2.2091, win 0x295d10).
+            The object itself is not activated so that its vanilla sprites
+            don't get added back to the batch nodes.
+        */
+        if (!object->m_particle) {
+            object->claimParticle();
+            if (object->m_particle) {
+                object->m_particle->setVisible(true);
+                object->m_particle->resetSystem();
+            }
+        }
+
+        CCPoint nodePosition = { position.x, position.y };
+        if (object->getPosition() != nodePosition)
+            object->setPosition(nodePosition);
+    }
 }
 
 void Renderer::update(float dt) {

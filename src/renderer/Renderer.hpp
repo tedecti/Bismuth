@@ -57,6 +57,13 @@ private:
 public:
     void update(float dt) override;
 
+    /*
+        Claims/unclaims the particle systems of objects that have one
+        (orbs, portals, ...) depending on whether they are on screen.
+        Must be called after the section indicies have been updated.
+    */
+    void updateParticleObjects();
+
     cocos2d::CCSpriteBatchNode* getSpriteBatchNodeWithLayerId(LayerKey id);
 
     inline bool isColorChannelBlending(i32 channel) {
@@ -150,6 +157,13 @@ private:
     u64 rendererStartTime = 0;
 
     std::unordered_map<GameObject*, usize> objectIndicies;
+
+    struct ParticleObject {
+        GameObject* object;
+        GroupCombinationIndex groupCombinationIndex;
+    };
+
+    std::vector<ParticleObject> particleObjects;
 
     glm::vec2 cameraCenterPos;
 
