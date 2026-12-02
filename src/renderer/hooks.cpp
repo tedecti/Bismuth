@@ -362,7 +362,53 @@ class $modify(RendererGJBaseGameLayer, GJBaseGameLayer) {
         else
             siphon_processFollowActions();
     }
+    /*
+        Vanilla (2.2091, win 0x336a50) does NOT write the movement into the
+        CCMoveCNode. For every follow player Y node it goes through every
+        object in getGroup(clamp(tag, 0, 9999)) and moves that object on its own:
 
+            targetY = playerY (delayed via the player position history) + offset
+            deltaY  = (targetY - object->getRealPosition().y) * clamp(dt * 60 * speed, 0, 1)
+            deltaY  = clamp(deltaY, -maxSpeed * dt * 60, maxSpeed * dt * 60) // if maxSpeed > 0
+            object->m_positionY += deltaY
+
+        So we measure how far vanilla moved one object of every group
+        combination of the target groups and apply that to the
+        group combination state.
+    */
+    void processPlayerFollowActions(float dt) {
+        auto renderer = Renderer::get();
+        auto& nodes = m_effectManager->m_unkVector6f0;
+        if (renderer == nullptr || nodes.empty()) {
+            GJBaseGameLayer::processPlayerFollowActions(dt);
+            return;
+        }
+
+        auto& groupManager = renderer->getGroupManager();
+
+        std::vector<std::pair<GroupCombinationIndex, GameObject*>> samples;
+        std::vector<double> positionsBefore;
+        std::set<GroupCombinationIndex> seen;
+
+        for (auto node : nodes) {
+            int groupId = std::clamp(node->getTag(), 0, 9999);
+
+            for (const auto& sample : groupManager.getGroupCombinationSamples(groupId, getGroup(groupId))) {
+                if (!seen.insert(sample.first).second)
+                    continue;
+                samples.push_back(sample);
+                positionsBefore.push_back(sample.second->m_positionY);
+            }
+        }
+
+        GJBaseGameLayer::processPlayerFollowActions(dt);
+
+        for (usize i = 0; i < samples.size(); i++) {
+            double deltaY = samples[i].second->m_positionY - positionsBefore[i];
+            if (deltaY != 0.0)
+                groupManager.moveGroupCombination(samples[i].first, 0.0f, (float)deltaY);
+        }
+    }
     void toggleGroup(int id, bool activate) {
         GJBaseGameLayer::toggleGroup(id, activate);
         auto renderer = Renderer::get();
