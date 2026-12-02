@@ -11,6 +11,6 @@ struct WorkGroup {
     uint culledIndexBufferOutputIndex;
 };
 
-STORAGE_BUFFER(WORK_GROUP_BUFFER_BINDING) WorkGroupBuffer {
+READONLY_STORAGE_BUFFER(WORK_GROUP_BUFFER_BINDING) WorkGroupBuffer {
     WorkGroup u_workGroups[CPP_ONLY(0)];
 };

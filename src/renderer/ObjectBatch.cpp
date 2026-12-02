@@ -229,7 +229,7 @@ void ObjectBatch::finishWriting() {
     vertexBuffer      = Buffer::createStaticDraw("VertexBuffer", verticies.data(), vertexCount * sizeof(ObjectVertex));
     inputSpriteBuffer = Buffer::createStaticDraw("InputSpriteBuffer", inputSprites.data(), inputSprites.size() * sizeof(InputSprite));
 
-    rawSpriteBuffer   = RawSprite::Buffer::create(getSpriteCount(), GL_DYNAMIC_DRAW, false);
+    rawSpriteBuffer   = RawSprite::Buffer::create(getSpriteCount(), GL_DYNAMIC_COPY, false);
     culledIndexBuffer = Buffer::createGPUExclusive("CulledTriIndexBuffer", vertexCount / 3 * sizeof(u32));
 
     verticies.clear();
@@ -299,6 +299,10 @@ void ObjectBatch::predraw() {
     sortedBatch->bindBuffers();
 
     glDispatchCompute(sortedBatch->workGroupCount, 1, 1);
+
+    // The draws read the culled triangles, raw sprites and draw commands
+    // written by the compute shader.
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT);
 
     cullingComputeShaderTimer.stop();
 }

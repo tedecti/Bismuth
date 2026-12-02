@@ -12,7 +12,7 @@ struct PulseGroupEntry {
     uint hsvSatAndVal;
 };
 
-STORAGE_BUFFER(PULSE_ENTRY_BUFFER_BINDING) PulseEntryBuffer {
+READONLY_STORAGE_BUFFER(PULSE_ENTRY_BUFFER_BINDING) PulseEntryBuffer {
     PulseGroupEntry u_pulseEntries[CPP_ONLY(0)];
 };
 

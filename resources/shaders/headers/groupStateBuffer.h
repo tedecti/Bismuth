@@ -12,6 +12,6 @@ struct GroupCombinationState {
     uint pulseIndex;
 };
 
-STORAGE_BUFFER(GROUP_STATE_BUFFER_BINDING) GroupStateBuffer {
+READONLY_STORAGE_BUFFER(GROUP_STATE_BUFFER_BINDING) GroupStateBuffer {
     GroupCombinationState u_groupCombinationStates[CPP_ONLY(0)];
 };
